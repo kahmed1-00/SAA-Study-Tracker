@@ -2,6 +2,22 @@
 
 Plans and changes, newest first. One entry per work session.
 
+## 2026-11-30: Week 3, AI question generator (code) and a bigger deck
+
+**Planned:** Week 3 from PLAN.md: the AI question generator on AWS and a bigger starting deck.
+
+**Changed:**
+- `lambda/generate-question/index.mjs`: Lambda function (Node.js 20) that asks Claude for one original SAA-C03 question in a chosen domain, checks that the reply is valid JSON with 4 choices and one right answer, and returns it. The Claude API key is read from Secrets Manager, never from the frontend
+- `infra/template.yaml`: AWS SAM template for the Lambda, an HTTP API with CORS locked to my GitHub Pages site and a rate limit (1 request/second, burst 5), and the Secrets Manager secret. The function can only read that one secret
+- `infra/README.md`: deploy, set-the-key, test and tear-down steps, plus cost notes
+- Quiz view: "Generate a new question" button with a domain picker. AI questions count toward per-domain quiz accuracy and can be saved as flashcards. Until the API is deployed, the button says the generator is not connected yet
+- Deck grew from 26 to 62 cards (17 secure, 15 resilient, 15 performance, 15 cost)
+- Used Claude to write the Lambda function, SAM template, quiz button and new cards
+
+**Not done yet:** Nothing is deployed to AWS yet. Still need to set up the AWS account (IAM user, $5 budget alert), run `sam deploy`, store the Claude API key in Secrets Manager, and paste the endpoint into `AI_ENDPOINT` in `js/app.js`.
+
+**Next:** Deploy the generator and test it on the live site, then Week 4 (Cognito sign-in and DynamoDB sync).
+
 ## 2026-11-22: Performance pass (smoother scene)
 
 **Planned:** The scene felt laggy. Find what was redrawing every frame and move it to the GPU.
