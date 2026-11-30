@@ -377,3 +377,103 @@ fetch("data/cards.json")
   .then((r) => r.json())
   .then((cards) => { baseCards = cards; init(); })
   .catch(() => { baseCards = []; init(); });
+
+// ---------- AI question generator (Week 3) ----------
+// Paste the QuestionEndpoint URL from `sam deploy` (see infra/README.md). Empty = not connected yet.
+const AI_ENDPOINT = "";
+
+(function setupGenerator() {
+  const box = document.createElement("div");
+  box.id = "aiGen";
+  box.innerHTML = `
+    <hr>
+    <p class="hint">Or ask Claude to write a brand-new question for one domain.</p>
+    <select id="aiDomain"></select>
+    <button id="aiGenerate">Generate a new question</button>
+    <p id="aiStatus" class="hint"></p>
+    <div id="aiBody" class="hidden">
+      <div class="card"><div class="tag" id="aiTag"></div><p id="aiQ" class="q"></p></div>
+      <div id="aiChoices" class="choices"></div>
+      <p id="aiFeedback"></p>
+      <button id="aiSave" class="hidden">Save as flashcard</button>
+    </div>`;
+  $("quizStart").appendChild(box);
+  fillDomainSelect($("aiDomain"), false);
+
+  let current = null;
+
+  async function generate() {
+    $("aiBody").classList.add("hidden");
+    if (!AI_ENDPOINT) {
+      $("aiStatus").textContent = "The AI question generator is not connected yet. Coming soon.";
+      return;
+    }
+    $("aiGenerate").disabled = true;
+    $("aiStatus").textContent = "Writing a new question...";
+    const ctrl = new AbortController();
+    const timer = setTimeout(() => ctrl.abort(), 30000);
+    try {
+      const res = await fetch(AI_ENDPOINT, {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({ domain: $("aiDomain").value }),
+        signal: ctrl.signal,
+      });
+      if (res.status === 429) throw new Error("Too many requests. Wait a few seconds and try again.");
+      const data = await res.json();
+      if (!res.ok) throw new Error(data.error || "Something went wrong.");
+      current = data;
+      showAiQuestion();
+      $("aiStatus").textContent = "";
+    } catch (err) {
+      $("aiStatus").textContent = err.name === "AbortError" ? "That took too long. Try again." : err.message;
+    } finally {
+      clearTimeout(timer);
+      $("aiGenerate").disabled = false;
+    }
+  }
+
+  function showAiQuestion() {
+    $("aiTag").textContent = domainName(current.domain) + " · AI";
+    $("aiQ").textContent = current.question;
+    $("aiFeedback").textContent = "";
+    $("aiSave").classList.add("hidden");
+    $("aiChoices").innerHTML = "";
+    current.choices.forEach((choice, i) => {
+      const b = document.createElement("button");
+      b.textContent = choice;
+      b.addEventListener("click", () => answerAi(b, i));
+      $("aiChoices").appendChild(b);
+    });
+    $("aiBody").classList.remove("hidden");
+  }
+
+  function answerAi(btn, i) {
+    const correct = i === current.answerIndex;
+    $("aiChoices").querySelectorAll("button").forEach((b, j) => {
+      b.disabled = true;
+      if (j === current.answerIndex) b.classList.add("right");
+    });
+    if (correct) celebrate(btn);
+    else { btn.classList.add("wrong"); if (window.shipSound) window.shipSound.thud(); }
+    const stats = state.quiz[current.domain];
+    stats.total++;
+    if (correct) stats.right++;
+    markStudied("AI question: " + (correct ? "got" : "missed") + " a " + domainName(current.domain) + " question");
+    $("aiFeedback").textContent = (correct ? "Correct. " : "Not quite. ") + current.explanation;
+    $("aiSave").classList.remove("hidden");
+  }
+
+  $("aiGenerate").addEventListener("click", generate);
+  $("aiSave").addEventListener("click", () => {
+    state.customCards.push({
+      id: "ai" + Date.now(),
+      domain: current.domain,
+      q: current.question,
+      a: current.choices[current.answerIndex] + " — " + current.explanation,
+    });
+    saveState(state);
+    $("aiSave").classList.add("hidden");
+    $("aiFeedback").textContent += " Saved to your flashcards.";
+  });
+})();
