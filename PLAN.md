@@ -17,15 +17,15 @@
 - [x] Flashcards with spaced repetition (Leitner boxes)
 - [x] Practice quiz weighted toward weak domains, per-domain accuracy
 - [x] Notes per domain, export/import progress
-- [ ] Deploy to GitHub Pages and link it from the portfolio card
+- [x] Deploy to GitHub Pages and link it from the portfolio card
 
 ### Week 3 (Nov 23–29): AI question generator on AWS
 - [ ] AWS account setup: IAM user with least privilege, billing alert in AWS Budgets
-- [ ] Lambda function that asks Claude to write a new multiple-choice question for a chosen domain, returns JSON
-- [ ] API Gateway endpoint in front of it, with CORS and a rate limit
-- [ ] API key stored in Secrets Manager, never in the frontend
-- [ ] "Generate a new question" button in the quiz
-- [ ] Grow the starting deck to 60+ cards
+- [x] Lambda function that asks Claude to write a new multiple-choice question for a chosen domain, returns JSON (code in `lambda/generate-question/`, not deployed yet)
+- [ ] API Gateway endpoint in front of it, with CORS and a rate limit (defined in `infra/template.yaml`, not deployed yet)
+- [ ] API key stored in Secrets Manager, never in the frontend (secret defined in the template; key not set yet)
+- [x] "Generate a new question" button in the quiz (says "not connected yet" until the API is deployed)
+- [x] Grow the starting deck to 60+ cards (62 cards)
 
 ### Week 4 (Nov 30–Dec 6): Accounts and cloud sync
 - [ ] Cognito sign-in (optional; the app still works signed out)
