@@ -1,6 +1,6 @@
 AWSTemplateFormatVersion: "2010-09-09"
 Transform: AWS::Serverless-2016-10-31
-Description: SAA Study Tracker - AI question generator (Lambda + HTTP API + Secrets Manager)
+Description: SAA Study Tracker - AI question generator, Cognito sign-in and DynamoDB progress sync
 
 Parameters:
   AllowedOrigin:
@@ -11,6 +11,14 @@ Parameters:
     Type: String
     Default: claude-haiku-5-5
     Description: Claude model used to write questions.
+  AppUrl:
+    Type: String
+    Default: https://kahmed1-00.github.io/SAA-Study-Tracker/
+    Description: Where Cognito sends users back after sign-in and sign-out.
+  AuthDomainPrefix:
+    Type: String
+    Default: saa-tracker-kahmed1
+    Description: Prefix for the Cognito sign-in page (must be unique in the region).
 
 Resources:
   # The Claude API key. Created empty-ish here; set the real value after deploy (see infra/README.md).
@@ -27,11 +35,23 @@ Resources:
         AllowOrigins:
           - !Ref AllowedOrigin
         AllowMethods:
+          - GET
+          - PUT
           - POST
           - OPTIONS
         AllowHeaders:
           - content-type
+          - authorization
         MaxAge: 600
+      # Only signed-in users can read or write synced progress
+      Auth:
+        Authorizers:
+          CognitoJwt:
+            IdentitySource: $request.header.Authorization
+            JwtConfiguration:
+              issuer: !Sub "https://cognito-idp.${AWS::Region}.amazonaws.com/${UserPool}"
+              audience:
+                - !Ref UserPoolClient
       # Rate limit so nobody can run up the Claude bill
       DefaultRouteSettings:
         ThrottlingBurstLimit: 5
@@ -63,7 +83,119 @@ Resources:
             Path: /question
             Method: POST
 
+  # ---------- Week 4: accounts and cloud sync ----------
+
+  # Email + password accounts. Sign-in is optional; the app still works signed out.
+  UserPool:
+    Type: AWS::Cognito::UserPool
+    Properties:
+      UserPoolName: saa-tracker-users
+      UsernameAttributes:
+        - email
+      AutoVerifiedAttributes:
+        - email
+      Policies:
+        PasswordPolicy:
+          MinimumLength: 8
+          RequireLowercase: true
+          RequireNumbers: true
+          RequireUppercase: false
+          RequireSymbols: false
+      AccountRecoverySetting:
+        RecoveryMechanisms:
+          - Name: verified_email
+            Priority: 1
+
+  # Hosted sign-in page at https://<prefix>.auth.<region>.amazoncognito.com
+  UserPoolDomain:
+    Type: AWS::Cognito::UserPoolDomain
+    Properties:
+      Domain: !Ref AuthDomainPrefix
+      UserPoolId: !Ref UserPool
+
+  # Public client for the browser app: no client secret, code flow with PKCE
+  UserPoolClient:
+    Type: AWS::Cognito::UserPoolClient
+    Properties:
+      UserPoolId: !Ref UserPool
+      ClientName: saa-tracker-web
+      GenerateSecret: false
+      AllowedOAuthFlowsUserPoolClient: true
+      AllowedOAuthFlows:
+        - code
+      AllowedOAuthScopes:
+        - openid
+        - email
+      SupportedIdentityProviders:
+        - COGNITO
+      CallbackURLs:
+        - !Ref AppUrl
+      LogoutURLs:
+        - !Ref AppUrl
+      RefreshTokenValidity: 30
+      TokenValidityUnits:
+        RefreshToken: days
+
+  # One item per user: { userId, state (JSON text), updatedAt }
+  ProgressTable:
+    Type: AWS::DynamoDB::Table
+    Properties:
+      TableName: saa-tracker-progress
+      BillingMode: PAY_PER_REQUEST
+      AttributeDefinitions:
+        - AttributeName: userId
+          AttributeType: S
+      KeySchema:
+        - AttributeName: userId
+          KeyType: HASH
+      PointInTimeRecoverySpecification:
+        PointInTimeRecoveryEnabled: true
+
+  ProgressFunction:
+    Type: AWS::Serverless::Function
+    Properties:
+      CodeUri: ../lambda/progress/
+      Handler: index.handler
+      Runtime: nodejs20.x
+      Architectures:
+        - arm64
+      MemorySize: 256
+      Timeout: 10
+      Environment:
+        Variables:
+          TABLE_NAME: !Ref ProgressTable
+      # Least privilege: read and write this one table only
+      Policies:
+        - DynamoDBCrudPolicy:
+            TableName: !Ref ProgressTable
+      Events:
+        GetProgress:
+          Type: HttpApi
+          Properties:
+            ApiId: !Ref QuestionApi
+            Path: /progress
+            Method: GET
+            Auth:
+              Authorizer: CognitoJwt
+        PutProgress:
+          Type: HttpApi
+          Properties:
+            ApiId: !Ref QuestionApi
+            Path: /progress
+            Method: PUT
+            Auth:
+              Authorizer: CognitoJwt
+
 Outputs:
   QuestionEndpoint:
     Description: Paste this into AI_ENDPOINT in js/app.js
     Value: !Sub "https://${QuestionApi}.execute-api.${AWS::Region}.amazonaws.com/question"
+  SyncEndpoint:
+    Description: Paste this into SYNC.endpoint in js/sync.js
+    Value: !Sub "https://${QuestionApi}.execute-api.${AWS::Region}.amazonaws.com/progress"
+  AuthDomain:
+    Description: Paste this into SYNC.authDomain in js/sync.js
+    Value: !Sub "https://${AuthDomainPrefix}.auth.${AWS::Region}.amazoncognito.com"
+  UserPoolClientId:
+    Description: Paste this into SYNC.clientId in js/sync.js
+    Value: !Ref UserPoolClient
