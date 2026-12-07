@@ -2,6 +2,24 @@
 
 Plans and changes, newest first. One entry per work session.
 
+## 2026-12-06 (Week 4): Accounts and cloud sync
+
+**Planned:** Week 4 from PLAN.md: Cognito sign-in, DynamoDB progress sync, infrastructure as code, architecture diagram.
+
+**Changed:**
+- `js/sync.js`: optional sign-in with the Cognito hosted page (authorization code flow with PKCE, no client secret in the browser), token refresh, and a "Your account" box in the Cargo view with Sign in, Sync now and Sign out
+- Progress uploads 4 seconds after a change when signed in; on sign-in the newest copy wins (cloud or this browser)
+- `js/storage.js`: `saveState()` now tells the sync code about each save. Signed out, nothing changes
+- `lambda/progress/index.mjs`: GET and PUT `/progress`. The user id comes from the verified Cognito token, never the request, so users can only see their own data. Size limit to stay under DynamoDB's 400 KB item cap
+- `infra/template.yaml`: added the Cognito user pool, hosted sign-in domain, web app client, JWT authorizer, DynamoDB table (on-demand, point-in-time recovery) and the progress function with access to that one table only
+- Tested the progress Lambda locally against a fake DynamoDB: no token (401), nothing saved (404), bad body (400), save and load, another user can't read it, too big (413), wrong method (405). All passed
+- README: architecture diagram and updated file list. infra/README: deploy and connect steps for sync
+- Built with Claude
+
+**Not done:** nothing is deployed to AWS yet. I tried to deploy from CloudShell tonight, but my AWS account registration is not finished, so the console blocks CloudShell and Lambda. The live site still shows sign-in and the AI generator as "not connected yet". S3 + CloudFront hosting moved to stretch.
+
+**Next:** Finish AWS account registration, make an IAM user and a $5 budget alert, `sam deploy` from CloudShell, paste the outputs into `js/app.js` and `js/sync.js`, test sign-in on two devices, then share with classmates for feedback.
+
 ## 2026-11-30: Week 3, AI question generator (code) and a bigger deck
 
 **Planned:** Week 3 from PLAN.md: the AI question generator on AWS and a bigger starting deck.
