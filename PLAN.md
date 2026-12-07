@@ -28,13 +28,15 @@
 - [x] Grow the starting deck to 60+ cards (62 cards)
 
 ### Week 4 (Nov 30–Dec 6): Accounts and cloud sync
-- [ ] Cognito sign-in (optional; the app still works signed out)
-- [ ] DynamoDB table for progress, synced on save
-- [ ] Move hosting to S3 + CloudFront
-- [ ] Infrastructure as code (SAM or CDK) in `infra/`
-- [ ] Architecture diagram in the README
+- [x] Cognito sign-in (optional; the app still works signed out) (code in `js/sync.js` + user pool in the template, not deployed yet)
+- [x] DynamoDB table for progress, synced on save (code in `lambda/progress/`, tested locally with a fake DynamoDB, not deployed yet)
+- [ ] Move hosting to S3 + CloudFront (moved to stretch: GitHub Pages works fine for now)
+- [x] Infrastructure as code (SAM) in `infra/`: one template for the generator, sign-in and sync
+- [x] Architecture diagram in the README
+- [ ] Deploy the stack and connect the live site (carried into Week 5)
 
 ### Week 5 (Dec 7–13): Real users and ship
+- [ ] AWS account setup (IAM user, $5 budget alert), then `sam deploy` and paste the outputs into the app
 - [ ] Show and tell Monday Dec 7
 - [ ] Share with classmates and the UX Club, collect feedback
 - [ ] Fix the top issues from feedback
