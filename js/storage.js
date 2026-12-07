@@ -37,4 +37,6 @@ function loadState() {
 
 function saveState(state) {
   try { localStorage.setItem(STORE_KEY, JSON.stringify(state)); } catch (e) { /* storage full or blocked */ }
+  // Cloud sync (js/sync.js) queues an upload when the user is signed in
+  if (typeof onStateSaved === "function") onStateSaved();
 }
