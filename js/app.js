@@ -380,7 +380,7 @@ fetch("data/cards.json")
 
 // ---------- AI question generator (Week 3) ----------
 // Paste the QuestionEndpoint URL from `sam deploy` (see infra/README.md). Empty = not connected yet.
-const AI_ENDPOINT = "";
+const AI_ENDPOINT = "https://aacm2ne0sg.execute-api.us-east-2.amazonaws.com/question";
 
 (function setupGenerator() {
   const box = document.createElement("div");
