@@ -5,9 +5,9 @@
 //
 // Fill these in from the `sam deploy` outputs (see infra/README.md). Empty = not connected yet.
 const SYNC = {
-  authDomain: "",   // AuthDomain output, e.g. https://saa-tracker-kahmed1.auth.us-west-2.amazoncognito.com
-  clientId: "",     // UserPoolClientId output
-  endpoint: ""      // SyncEndpoint output, ends in /progress
+  authDomain: "https://saa-tracker-kahmed1.auth.us-east-2.amazoncognito.com",   // AuthDomain output, e.g. https://saa-tracker-kahmed1.auth.us-west-2.amazoncognito.com
+  clientId: "56odqc70c6i0gb4al7lerh51kp",     // UserPoolClientId output
+  endpoint: "https://aacm2ne0sg.execute-api.us-east-2.amazonaws.com/progress"      // SyncEndpoint output, ends in /progress
 };
 
 const AUTH_KEY = "saa-tracker-auth";   // { idToken, refreshToken, expiresAt, email }
