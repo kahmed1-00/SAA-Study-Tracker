@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
 # Builds demo/demo.mp4 from scratch: records the real app with Playwright,
-# draws the title and end cards, burns in the captions, then checks the length.
+# draws the title and end cards, burns in the captions, adds an AI voiceover,
+# then checks the length.
 # Needs: node with Playwright (and Chromium), python3, ffmpeg with libass.
 # Run from anywhere: bash demo/build.sh
 set -euo pipefail
@@ -41,7 +42,17 @@ ffmpeg -v error -y \
   -map "[v]" -c:v libx264 -crf 20 -preset veryfast -pix_fmt yuv420p -movflags +faststart demo_tmp.mp4
 mv demo_tmp.mp4 "$DEMO/demo.mp4"
 
-# 4. The assignment requires 60-120 seconds
+# 4. AI voiceover (open-source Kokoro model, voice am_michael) read from narrate.py
+if [ ! -f kokoro-v1.0.onnx ]; then
+  for f in kokoro-v1.0.onnx voices-v1.0.bin; do
+    curl -sL -o "$f" "https://github.com/thewh1teagle/kokoro-onnx/releases/download/model-files-v1.0/$f"
+  done
+fi
+python3 -c "import kokoro_onnx, soundfile" 2>/dev/null || pip install -q kokoro-onnx soundfile
+python3 "$DEMO/narrate.py" "$DEMO/captions.srt" kokoro-v1.0.onnx voices-v1.0.bin "$DEMO/demo.mp4" voiced.mp4
+mv voiced.mp4 "$DEMO/demo.mp4"
+
+# 5. The assignment requires 60-120 seconds
 LEN=$(ffprobe -v error -show_entries format=duration -of csv=p=0 "$DEMO/demo.mp4")
 echo "demo.mp4 is ${LEN} seconds"
 python3 -c "import sys; d=float('$LEN'); sys.exit(0 if 60<=d<=120 else 'Length out of range: %.1f s' % d)"

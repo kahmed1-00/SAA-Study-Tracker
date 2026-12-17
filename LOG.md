@@ -12,7 +12,8 @@ Plans and changes, newest first. One entry per work session.
 - `demo/record.js`: Playwright script that drives the real app and records the screen
 - `demo/cards.js`: draws the title and end cards
 - `demo/captions.py`: caption text, timed to the recording
-- `demo/captions.srt` and `demo/demo.mp4`: the finished video (about 91 seconds, 1280×720, captions burned in)
+- `demo/narrate.py`: AI voiceover with the open-source Kokoro text-to-speech model, one short spoken line per caption
+- `demo/captions.srt` and `demo/demo.mp4`: the finished video (about 91 seconds, 1280×720, captions burned in, AI voiceover)
 - Used Claude Code to write the script, record the app and edit the video with ffmpeg
 - The AI generator is shown in the video but not run, because the recording machine could not reach the AWS endpoint
 

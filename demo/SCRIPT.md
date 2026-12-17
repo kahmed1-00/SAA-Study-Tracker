@@ -2,9 +2,10 @@
 
 Artifact 5 (The Moonshot), TCSS 490, Autumn 2026, by Khalil Ahmednoor.
 
-- **Video:** [`demo.mp4`](demo.mp4) (1280×720, about 91 seconds, captions burned in)
+- **Video:** [`demo.mp4`](demo.mp4) (1280×720, about 91 seconds, captions burned in, AI voiceover)
 - **Captions:** [`captions.py`](captions.py) holds the caption text and writes [`captions.srt`](captions.srt)
-- **Build:** run `bash demo/build.sh`. It makes the whole video in one go: records the app, draws the title and end cards with [`cards.js`](cards.js), burns in the captions with ffmpeg, then checks with ffprobe that the video runs 60–120 seconds.
+- **Build:** run `bash demo/build.sh`. It makes the whole video in one go: records the app, draws the title and end cards with [`cards.js`](cards.js), burns in the captions with ffmpeg, adds the voiceover, then checks with ffprobe that the video runs 60–120 seconds.
+- **Voiceover:** [`narrate.py`](narrate.py) reads a short spoken line for each caption with the open-source [Kokoro](https://github.com/thewh1teagle/kokoro-onnx) text-to-speech model (voice `am_michael`), starting with that caption.
 - **Recording:** [`record.js`](record.js) drives the real app in a headless browser (Playwright) and records the screen. The app ran from this repo on a local server (`python3 -m http.server 8765`).
 - **Made with:** Claude Code wrote this script, recorded the app and edited the video with ffmpeg.
 
