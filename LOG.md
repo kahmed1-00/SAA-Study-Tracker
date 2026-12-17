@@ -2,6 +2,22 @@
 
 Plans and changes, newest first. One entry per work session.
 
+## 2026-12-16: Demo video
+
+**Planned:** Make the 60–120 second captioned demo video for Artifact 5, from a script in a `demo/` folder.
+
+**Changed:**
+- `demo/SCRIPT.md`: scene-by-scene script with captions and timings
+- `demo/build.sh`: one command that builds the whole video (recording, title and end cards, captions) and checks its length with ffprobe
+- `demo/record.js`: Playwright script that drives the real app and records the screen
+- `demo/cards.js`: draws the title and end cards
+- `demo/captions.py`: caption text, timed to the recording
+- `demo/captions.srt` and `demo/demo.mp4`: the finished video (about 91 seconds, 1280×720, captions burned in)
+- Used Claude Code to write the script, record the app and edit the video with ffmpeg
+- The AI generator is shown in the video but not run, because the recording machine could not reach the AWS endpoint
+
+**Next:** Link the video from the Artifact 5 card and submit the portfolio link.
+
 ## 2026-12-06 (Week 4): Accounts and cloud sync
 
 **Planned:** Week 4 from PLAN.md: Cognito sign-in, DynamoDB progress sync, infrastructure as code, architecture diagram.
